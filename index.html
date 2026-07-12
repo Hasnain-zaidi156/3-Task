@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SkyCast — Weather App</title>
+<style>
+  :root{
+    --bg-1:#0f1c3f;
+    --bg-2:#1b3a6b;
+    --accent:#ffd166;
+    --card:rgba(255,255,255,0.08);
+    --card-border:rgba(255,255,255,0.18);
+    --text:#f4f6fb;
+    --muted:#b9c4de;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;}
+  body{
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background:linear-gradient(160deg,var(--bg-1),var(--bg-2) 60%,#254a86);
+    color:var(--text);
+    padding:20px;
+  }
+  .app{
+    width:100%;
+    max-width:420px;
+    background:var(--card);
+    border:1px solid var(--card-border);
+    backdrop-filter:blur(14px);
+    border-radius:22px;
+    padding:28px;
+    box-shadow:0 20px 50px rgba(0,0,0,0.35);
+  }
+  .app h1{
+    font-size:22px;
+    font-weight:600;
+    letter-spacing:0.5px;
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .app h1 span.dot{
+    width:10px;height:10px;border-radius:50%;
+    background:var(--accent);
+    display:inline-block;
+  }
+  .search-row{
+    display:flex;
+    gap:8px;
+    margin-top:20px;
+  }
+  .search-row input{
+    flex:1;
+    padding:12px 14px;
+    border-radius:12px;
+    border:1px solid var(--card-border);
+    background:rgba(255,255,255,0.06);
+    color:var(--text);
+    outline:none;
+    font-size:15px;
+  }
+  .search-row input::placeholder{color:var(--muted);}
+  .search-row button{
+    padding:0 18px;
+    border:none;
+    border-radius:12px;
+    background:var(--accent);
+    color:#1b2340;
+    font-weight:700;
+    cursor:pointer;
+    transition:transform .15s ease, opacity .15s ease;
+  }
+  .search-row button:hover{transform:translateY(-1px);}
+  .search-row button:disabled{opacity:.6;cursor:not-allowed;transform:none;}
+
+  .status{
+    margin-top:14px;
+    font-size:13px;
+    color:var(--muted);
+    min-height:18px;
+  }
+  .status.error{color:#ff8b8b;}
+
+  .result{
+    margin-top:20px;
+    display:none;
+  }
+  .result.show{display:block;}
+
+  .location{
+    font-size:17px;
+    font-weight:600;
+  }
+  .location small{
+    display:block;
+    color:var(--muted);
+    font-weight:400;
+    font-size:12.5px;
+    margin-top:2px;
+  }
+
+  .main-weather{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    margin-top:14px;
+  }
+  .temp{
+    font-size:56px;
+    font-weight:700;
+    line-height:1;
+  }
+  .temp span{
+    font-size:22px;
+    vertical-align:top;
+    font-weight:500;
+    color:var(--muted);
+  }
+  .desc-block{
+    text-align:right;
+  }
+  .desc-block img{
+    width:64px;height:64px;
+  }
+  .desc-block p{
+    font-size:14px;
+    color:var(--muted);
+    text-transform:capitalize;
+    margin-top:2px;
+  }
+
+  .grid{
+    margin-top:22px;
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:10px;
+  }
+  .grid .item{
+    background:rgba(255,255,255,0.06);
+    border:1px solid var(--card-border);
+    border-radius:14px;
+    padding:12px 8px;
+    text-align:center;
+  }
+  .grid .item .label{
+    font-size:11px;
+    color:var(--muted);
+    text-transform:uppercase;
+    letter-spacing:0.4px;
+  }
+  .grid .item .value{
+    font-size:16px;
+    font-weight:600;
+    margin-top:4px;
+  }
+
+  .updated{
+    margin-top:16px;
+    font-size:11px;
+    color:var(--muted);
+    text-align:center;
+  }
+
+  .key-note{
+    margin-top:18px;
+    font-size:11.5px;
+    color:var(--muted);
+    background:rgba(255,255,255,0.05);
+    border:1px dashed var(--card-border);
+    padding:10px 12px;
+    border-radius:10px;
+    line-height:1.5;
+  }
+  .key-note code{
+    background:rgba(0,0,0,0.25);
+    padding:1px 5px;
+    border-radius:4px;
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <h1><span class="dot"></span> SkyCast Weather</h1>
+
+  <div class="search-row">
+    <input type="text" id="cityInput" placeholder="Enter city name (e.g. Karachi)" />
+    <button id="searchBtn">Search</button>
+  </div>
+
+  <div class="status" id="status"></div>
+
+  <div class="result" id="result">
+    <div class="location">
+      <span id="cityName">—</span>
+      <small id="cityMeta">—</small>
+    </div>
+
+    <div class="main-weather">
+      <div class="temp" id="temp">--<span>°C</span></div>
+      <div class="desc-block">
+        <img id="weatherIcon" src="" alt="weather icon" />
+        <p id="weatherDesc">—</p>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="item">
+        <div class="label">Feels Like</div>
+        <div class="value" id="feelsLike">--°C</div>
+      </div>
+      <div class="item">
+        <div class="label">Humidity</div>
+        <div class="value" id="humidity">--%</div>
+      </div>
+      <div class="item">
+        <div class="label">Wind</div>
+        <div class="value" id="wind">-- km/h</div>
+      </div>
+    </div>
+
+    <div class="updated" id="updated"></div>
+  </div>
+
+</div>
+
+<script>
+  // ==== PUT YOUR WEATHERSTACK API KEY HERE ====
+  const API_KEY = "be55cffce810709baa7ac60da721da0d";
+  // Free plan = http only. Paid plans support https.
+  const BASE_URL = "http://api.weatherstack.com/current";
+
+  const cityInput   = document.getElementById("cityInput");
+  const searchBtn   = document.getElementById("searchBtn");
+  const statusEl    = document.getElementById("status");
+  const resultEl    = document.getElementById("result");
+
+  const cityName    = document.getElementById("cityName");
+  const cityMeta    = document.getElementById("cityMeta");
+  const tempEl      = document.getElementById("temp");
+  const weatherIcon = document.getElementById("weatherIcon");
+  const weatherDesc = document.getElementById("weatherDesc");
+  const feelsLike   = document.getElementById("feelsLike");
+  const humidity    = document.getElementById("humidity");
+  const wind        = document.getElementById("wind");
+  const updated     = document.getElementById("updated");
+
+  function setStatus(msg, isError = false) {
+    statusEl.textContent = msg;
+    statusEl.className = "status" + (isError ? " error" : "");
+  }
+
+  async function fetchWeather(city) {
+    if (!city) {
+      setStatus("Please enter a city name.", true);
+      return;
+    }
+    if (!API_KEY || API_KEY === "YOUR_API_KEY_HERE") {
+      setStatus("Add your Weatherstack API key in the script first.", true);
+      return;
+    }
+
+    searchBtn.disabled = true;
+    setStatus("Fetching weather...");
+    resultEl.classList.remove("show");
+
+    const url = `${BASE_URL}?access_key=${API_KEY}&query=${encodeURIComponent(city)}`;
+
+    try {
+      const res = await fetch(url);
+      const data = await res.json();
+
+      if (data.error) {
+        throw new Error(data.error.info || "Could not fetch weather for this city.");
+      }
+
+      renderWeather(data);
+      setStatus("");
+    } catch (err) {
+      setStatus(err.message || "Something went wrong. Check the city name or your API key.", true);
+    } finally {
+      searchBtn.disabled = false;
+    }
+  }
+
+  function renderWeather(data) {
+    const loc = data.location;
+    const cur = data.current;
+
+    cityName.textContent = `${loc.name}, ${loc.country}`;
+    cityMeta.textContent = `${loc.region || ""} · Local time: ${loc.localtime}`;
+
+    tempEl.innerHTML = `${Math.round(cur.temperature)}<span>°C</span>`;
+    weatherDesc.textContent = (cur.weather_descriptions && cur.weather_descriptions[0]) || "—";
+    weatherIcon.src = (cur.weather_icons && cur.weather_icons[0]) || "";
+
+    feelsLike.textContent = `${Math.round(cur.feelslike)}°C`;
+    humidity.textContent = `${cur.humidity}%`;
+    wind.textContent = `${cur.wind_speed} km/h`;
+
+    updated.textContent = `Last updated: ${cur.observation_time} (local station time)`;
+
+    resultEl.classList.add("show");
+  }
+
+  searchBtn.addEventListener("click", () => fetchWeather(cityInput.value.trim()));
+  cityInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") fetchWeather(cityInput.value.trim());
+  });
+
+  // Optional: load a default city on first open
+  // fetchWeather("Karachi");
+</script>
+
+</body>
+</html>
